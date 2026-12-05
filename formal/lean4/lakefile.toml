@@ -1,0 +1,12 @@
+name = "SokoPacked24Specs"
+version = "0.1.0"
+defaultTargets = ["Packed24Ternary", "FlowCutConservation", "VerifyAxioms"]
+
+[[lean_lib]]
+name = "Packed24Ternary"
+
+[[lean_lib]]
+name = "FlowCutConservation"
+
+[[lean_lib]]
+name = "VerifyAxioms"
