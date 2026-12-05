@@ -17,6 +17,16 @@ else:
     except ImportError:
         np = None  # type: ignore[assignment]
 
+
+def _require_numpy() -> Any:
+    if np is None:
+        raise ModuleNotFoundError(
+            "numpy is required for mde_soko activation harvesting and SVD sketching "
+            "(install numpy to run harvesting)",
+            name="numpy",
+        )
+    return np
+
 from .scrub import soko_repo_root, write_clean_json_atomic
 
 TARGET_LAYER = 31
@@ -45,6 +55,7 @@ def exact_up_proj_swiglu_residual_f64(
     residual_rel_scale: float = 0.35,
 ) -> np.ndarray:
     """Analytical CPU float64 SwiGLU + zero-centered Qwen3.5 RMSNorm `up_proj` residual (`d_out = 9216`)."""
+    _require_numpy()
     h = np.asarray(h_pre_norm, dtype=np.float64)
     g_act = np.asarray(gate_act, dtype=np.float64)
     d = float(h.shape[0])
@@ -111,6 +122,7 @@ def _soko_decision_steps(
 
 
 def _canonical_svd_sketch(mat: np.ndarray, rank_k: int) -> tuple[np.ndarray, np.ndarray]:
+    _require_numpy()
     u, s, vh = np.linalg.svd(np.ascontiguousarray(mat, dtype=np.float64), full_matrices=False)
     for col in range(u.shape[1]):
         idx = int(np.argmax(np.abs(u[:, col])))
@@ -154,6 +166,7 @@ def harvest_soko_activations(
     res_sketch_rank: int = 12,
 ) -> dict[str, Any]:
     """Harvest real Qwen3.5-4B activations over `mde_soko/datasets/{compile,hybrid_k0}.jsonl` (<1 MiB `.npz`)."""
+    _require_numpy()
     import torch
     import torch.nn.functional as F
     from transformers import AutoModelForImageTextToText, AutoTokenizer

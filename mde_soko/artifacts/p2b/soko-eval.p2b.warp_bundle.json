@@ -1,9 +1,9 @@
 {
-  "adapter_gguf_sha256": "3c44cb300cd9394a9757c5d4561791974aec51d3b0264a096802e2792a456176",
+  "adapter_gguf_sha256": "4a078c8ad5daba8d4d32fc0fefdc7275f640225413581effe4196712115f008e",
   "adapter_id": "mde:soko-eval",
   "adapter_path": "mde_soko/artifacts/p2b/soko-eval.p2b.f16.gguf",
   "base_weights_sha256": "10cc391b403021dd11c614679d2fd92f611c3681d29e29651b717316965d61e1",
-  "binding_sha256": "4d7bdf1b327c32b555421231f31835d966f5f88544b2ab445daaaaca2f85cbfe",
+  "binding_sha256": "a6351363f582562322ada6a13fb7218f5c4643c2384039304cd8c3db43f494ba",
   "certificate": {
     "factor_digest": "2606b178ffb3dc606a7d9bc0e4fd6c4160c5fc8eed3c73fdbcfdfcdf481b4de8",
     "frobenius_sq_scaled": 3839142,
@@ -28,8 +28,8 @@
   "schema": "warp-modeld-bundle/v0.1",
   "source_lineage": {
     "contested_heads": [],
-    "corpus_tree_sha256": "c324eb1ec07a3cd3c0bb1473cd3ffb9274d5f06c81b8a0f226076ebb2bec242a",
-    "soko_sha256sums_digest": "39eed1a3f8450141265af0bfba5e04030ba160fbe031bd47253493aacc7668d1"
+    "corpus_tree_sha256": "464ee6a20f7c1110ef4201e1423ed7f3e393ba9e3e9a40d2a6451e126f6c73f5",
+    "soko_sha256sums_digest": "c862be8b87b76ac009069bcf9bc5e16b3fae02abcba0ec7d542bf0c187b57352"
   },
   "zone_manifest_id": "sha256:4cf8df174c942632ed0798b333f7e5d17295cb5e16cc9281db0139e42272a4db"
 }
