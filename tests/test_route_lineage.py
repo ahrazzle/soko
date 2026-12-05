@@ -6,13 +6,17 @@ one half for unrelated orders.
 """
 import json
 import random
+import sys
 import unittest
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from experiments.route_lineage import lineage
 from experiments.route_lineage.lineage import compare, milestones
 
-ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "evidence" / "2026-11-20-public-route-lineage"
 
 

@@ -1,11 +1,17 @@
 """Interactive plan builder for III-21 on top of the spec oracle.
 Script lines: 'F: RRRD' (switch to Fighter then keys), 'F>12,3' (walk Fighter to cell by
 shortest pure walk), 'P~F' (walk Priest to nearest cell adjacent to Fighter), '#' comments."""
-import sys, json, subprocess
+import sys
 from collections import deque
-sys.path.insert(0, '/home/user/soko')
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from soko_mcp.catalog import get_room
 from soko_mcp.oracle import PuzzleScriptOracle
-GRID = json.loads(subprocess.check_output([sys.executable,'-m','soko_mcp','get-room','--room','III-21'],cwd='/home/user/soko'))['grid']
+
+GRID = [str(row) for row in get_room("III-21")["grid"]]
 ACT = {'F':'F','T':'T','W':'W','P':'P','B':'B','D':'D'}
 INACT = {'F':'1','T':'2','W':'3','P':'4','B':'5','D':'6'}
 ORDER = 'FTWPBD'
@@ -77,4 +83,4 @@ class Plan:
         print(self.o.render_ascii()); print('len', len(self.route), 'A', self.route.count('A'), 'win', self.o.check_win())
 
 if __name__ == '__main__':
-    p = Plan().run(open(sys.argv[1]).read()); p.report(verbose=True); print(p.route)
+    p = Plan().run(Path(sys.argv[1]).read_text(encoding='utf-8')); p.report(verbose=True); print(p.route)
