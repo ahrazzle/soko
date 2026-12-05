@@ -869,7 +869,16 @@ def run_planted_bug_audit(extra_vectors: Optional[List[Dict[str, Any]]] = None) 
     p2_cancel_dragon = ["#######", "#R..OG#", "#..4FG#", "#######"]
     b_clean = PuzzleScriptOracle(2, p2_cancel_dragon)
     b_clean.step("D")
-    assert b_clean.obj[1][4] == "O"
+    if b_clean.obj[1][4] != "O":
+        return {
+            "epistemic_status": "FAILED_BASELINE",
+            "failed_vector": "PART_II_BLOCKED_CANCEL_DRAGON",
+            "detail": {
+                "expected_cell_1_4": "O",
+                "actual_cell_1_4": b_clean.obj[1][4],
+                "final_ascii": b_clean.render_ascii(),
+            },
+        }
 
     results = []
     caught_count = 0
