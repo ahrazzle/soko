@@ -23,7 +23,8 @@ for name, a in json.loads((V / "vault_arms_adapters.json").read_text())["arms"].
 items = {a: {it["id"]: it for it in h["items"]} for a, h in arms.items()}
 ids = sorted(items["B0"])
 same = [i for i in ids if len({tuple(sorted(items[a][i]["error_categories"])) for a in arms}) == 1]
-print(f"arms: {len(arms)}; passes: {', '.join(f'{a} {h['total_passed']}/{h['total_count']}' for a, h in arms.items())}")
+passes_summary = ", ".join(f"{a} {h['total_passed']}/{h['total_count']}" for a, h in arms.items())
+print(f"arms: {len(arms)}; passes: {passes_summary}")
 print(f"items with the identical error list in all {len(arms)} arms: {len(same)}: {same}")
 fam_b = [i for i in ids if i.startswith("HOLD-B-")]
 print("Family B error lists:", collections.Counter(tuple(sorted(items[a][i]["error_categories"])) for a in arms for i in fam_b))

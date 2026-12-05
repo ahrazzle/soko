@@ -1,6 +1,6 @@
 """Interactive plan builder for III-21 on top of the spec oracle.
 Script lines: 'F: RRRD' (switch to Fighter then keys), 'F>12,3' (walk Fighter to cell by
-shortest pure walk), 'P~F' (walk Priest to nearest cell adjacent to Fighter), '#' comments."""
+shortest pure walk), '#' comments."""
 import sys
 from collections import deque
 from pathlib import Path
@@ -69,12 +69,16 @@ class Plan:
             line = line.split('#')[0].strip()
             if not line: continue
             h, rest = line[0], line[1:].strip()
+            if h not in ACT:
+                raise ValueError(f"unsupported hero in plan directive: {line!r}")
             before = len(self.route)
             if rest.startswith(':'):
                 self.switch(h)
                 for k in rest[1:].strip(): self.press(k)
             elif rest.startswith('>'):
                 x, y = map(int, rest[1:].split(',')); self.walk(h, (x, y))
+            else:
+                raise ValueError(f"unsupported plan directive: {line!r}")
             self.log.append((line, self.route[before:]))
         return self
     def report(self, verbose=False):
