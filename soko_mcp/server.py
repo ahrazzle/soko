@@ -1088,28 +1088,75 @@ def handle_jsonrpc_message(msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     }
 
 
+_MAX_JSON_BYTES = 2 * 1024 * 1024
+_MAX_JSON_DEPTH = 32
+
+
+def _reject_dup_keys(pairs: List[Tuple[str, Any]]) -> Dict[str, Any]:
+    out: Dict[str, Any] = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError(f"Duplicate JSON object key: {k!r}")
+        out[k] = v
+    return out
+
+
+def _reject_nonfinite(tok: str) -> Any:
+    raise ValueError(f"Non-finite JSON constant rejected: {tok!r}")
+
+
+def _loads_strict_json(raw: bytes) -> Any:
+    if len(raw) > _MAX_JSON_BYTES:
+        raise ValueError(f"JSON payload exceeds {_MAX_JSON_BYTES} bytes")
+    val = json.loads(
+        raw.decode("utf-8"),
+        object_pairs_hook=_reject_dup_keys,
+        parse_constant=_reject_nonfinite,
+    )
+    stack: List[Tuple[Any, int]] = [(val, 1)]
+    while stack:
+        cur, depth = stack.pop()
+        if depth > _MAX_JSON_DEPTH:
+            raise ValueError(f"JSON nesting depth exceeds {_MAX_JSON_DEPTH}")
+        if isinstance(cur, dict):
+            for v in cur.values():
+                if isinstance(v, (dict, list)):
+                    stack.append((v, depth + 1))
+        elif isinstance(cur, list):
+            for v in cur:
+                if isinstance(v, (dict, list)):
+                    stack.append((v, depth + 1))
+    return val
+
+
 def _read_next_message(stream: BinaryIO) -> Optional[Tuple[Any, bool]]:
     """Read either a newline-delimited JSON-RPC message (MCP stdio standard) or Content-Length framed message."""
     while True:
-        line = stream.readline()
+        line = stream.readline(_MAX_JSON_BYTES + 1)
         if not line:
             return None
+        if len(line) > _MAX_JSON_BYTES:
+            raise ValueError(f"Input frame exceeds {_MAX_JSON_BYTES} bytes")
         stripped = line.strip()
         if not stripped:
             continue
         if stripped.lower().startswith(b"content-length:"):
             length = int(stripped.split(b":", 1)[1].strip())
+            if length <= 0 or length > _MAX_JSON_BYTES:
+                raise ValueError(f"Content-Length {length} out of bounds [1, {_MAX_JSON_BYTES}]")
             while True:
-                hdr = stream.readline()
+                hdr = stream.readline(8192)
                 if not hdr or hdr in (b"\r\n", b"\n"):
                     break
             body = stream.read(length)
-            return json.loads(body.decode("utf-8")), True
-        return json.loads(stripped.decode("utf-8")), False
+            if len(body) != length:
+                raise ValueError(f"Truncated Content-Length frame: expected {length} bytes, got {len(body)}")
+            return _loads_strict_json(body), True
+        return _loads_strict_json(stripped), False
 
 
 def _write_message(stream: BinaryIO, payload: Any, use_content_length: bool = False) -> None:
-    encoded = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    encoded = json.dumps(payload, separators=(",", ":"), allow_nan=False).encode("utf-8")
     if use_content_length:
         header = f"Content-Length: {len(encoded)}\r\n\r\n".encode("ascii")
         stream.write(header + encoded)
@@ -1138,11 +1185,33 @@ def serve_stdio() -> int:
             break
         msg, use_cl = item
         if isinstance(msg, list):
-            replies = [r for sub in msg if (r := handle_jsonrpc_message(sub)) is not None]
+            if not msg:
+                _write_message(
+                    stdout_bin,
+                    {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Empty JSON-RPC batch"}},
+                    use_cl,
+                )
+                continue
+            replies = []
+            for sub in msg:
+                if not isinstance(sub, dict):
+                    replies.append(
+                        {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}}
+                    )
+                else:
+                    r = handle_jsonrpc_message(sub)
+                    if r is not None:
+                        replies.append(r)
             if replies:
                 _write_message(stdout_bin, replies, use_cl)
         elif isinstance(msg, dict):
             reply = handle_jsonrpc_message(msg)
             if reply is not None:
                 _write_message(stdout_bin, reply, use_cl)
+        else:
+            _write_message(
+                stdout_bin,
+                {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}},
+                use_cl,
+            )
     return 0
