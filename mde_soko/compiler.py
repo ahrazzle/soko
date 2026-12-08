@@ -18,6 +18,16 @@ else:
     except ImportError:
         np = None  # type: ignore[assignment]
 
+
+def _require_numpy() -> Any:
+    if np is None:
+        raise ModuleNotFoundError(
+            "numpy is required for mde_soko matrix compilation and activation unpacking "
+            "(install numpy to run compilation or zero-byte re-derivation)",
+            name="numpy",
+        )
+    return np
+
 from .lineage import compute_soko_plane1_lineage
 from .scrub import soko_repo_root, to_repo_rel_or_tag, write_clean_json_atomic
 
@@ -158,14 +168,16 @@ def load_strict_certificate_json(raw_json: str) -> FixedRadixCertificate:
 
 
 def quantize_f16_exact(mat: np.ndarray) -> tuple[bytes, np.ndarray]:
-    m64 = np.ascontiguousarray(mat, dtype=np.float64)
+    np_mod = _require_numpy()
+    m64 = np_mod.ascontiguousarray(mat, dtype=np_mod.float64)
     f16 = m64.astype("<f2")
-    return f16.tobytes(), f16.astype(np.float64)
+    return f16.tobytes(), f16.astype(np_mod.float64)
 
 
 def quantize_sym_per_channel(mat: np.ndarray, *, bits: int, axis: int) -> tuple[bytes, np.ndarray]:
     """Symmetric per-rank-vector (`axis=0` on B, `axis=1` on A) integer quantization."""
-    m64 = np.ascontiguousarray(mat, dtype=np.float64)
+    np_mod = _require_numpy()
+    m64 = np_mod.ascontiguousarray(mat, dtype=np_mod.float64)
     qmax = 7 if bits == 4 else 127
     reduce_axis = 0 if axis == 0 else 1
     max_abs = np.max(np.abs(m64), axis=reduce_axis, keepdims=True)
@@ -212,6 +224,7 @@ def build_fixed_radix_certificate(
     radix_scale_exp2: int = 24,
     safety_directions: Sequence[tuple[np.ndarray, np.ndarray]] = (),
 ) -> FixedRadixCertificate:
+    _require_numpy()
     bt_b = b_q.T @ b_q  # (r, r)
     a_at = a_q @ a_q.T  # (r, r)
     frob_sq = float(np.sum(bt_b * a_at))
@@ -252,6 +265,7 @@ def decompose_rank_r_canonical(
     max_rank: int,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Matrix-free skinny-QR Eckart-Young rank-r decomposition with canonical sign fixing."""
+    _require_numpy()
     l64 = np.ascontiguousarray(left, dtype=np.float64)
     r64 = np.ascontiguousarray(right, dtype=np.float64)
     q_l, r_l = np.linalg.qr(l64, mode="reduced")
@@ -287,6 +301,7 @@ def solve_betaedit_float64(
 
     `k0_noise_scaled` satisfies `k0_noise_scaled @ k0_noise_scaled.T == (1/N) K0 @ K0.T`.
     """
+    _require_numpy()
     k0_s = np.ascontiguousarray(k0_noise_scaled, dtype=np.float64)
     cov_accum = lambda_leakage * (k0_s @ k0_s.T)
     cov_accum = 0.5 * (cov_accum + cov_accum.T)
@@ -330,6 +345,7 @@ def solve_p2a_unprojected_float64(
     lambda_ridge: float = 4.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Unprojected activation-ridge baseline (`P2-A`, no K0 null-space projection), norm-matched to `P2-B`."""
+    _require_numpy()
     k64 = np.ascontiguousarray(compile_keys, dtype=np.float64)
     r64 = np.ascontiguousarray(compile_residuals, dtype=np.float64)
     n_s = k64.shape[1]
@@ -358,6 +374,7 @@ def write_gguf_v3_lora(
     extra_metadata: dict[str, str] | None = None,
 ) -> tuple[bytes, str]:
     """Write deterministic GGUF v3 F16 LoRA compatible with `llama-server --lora-scaled`."""
+    _require_numpy()
     b_f16 = np.ascontiguousarray(factor_b, dtype="<f2")  # (d_out, r) -> GGUF ne=[r, d_out]
     a_f16 = np.ascontiguousarray(factor_a, dtype="<f2")  # (r, d_in)  -> GGUF ne=[d_in, r]
 
@@ -476,28 +493,31 @@ def verify_wfsl_slab(
 
 
 def _unpack_activations_npz(activations_npz: Path) -> dict[str, np.ndarray]:
-    data = np.load(activations_npz)
-    if "k0_noise_scaled" in data:
-        k0_noise_scaled = np.ascontiguousarray(data["k0_noise_scaled"], dtype=np.float64)
-    else:
-        raw_k0 = np.ascontiguousarray(data["k0_noise"], dtype=np.float64)
-        k0_noise_scaled = raw_k0 / math.sqrt(float(max(1, raw_k0.shape[1])))
+    np_mod = _require_numpy()
+    with np_mod.load(activations_npz) as data:
+        if "k0_noise_scaled" in data:
+            k0_noise_scaled = np_mod.ascontiguousarray(data["k0_noise_scaled"], dtype=np_mod.float64)
+        else:
+            raw_k0 = np_mod.ascontiguousarray(data["k0_noise"], dtype=np_mod.float64)
+            k0_noise_scaled = raw_k0 / math.sqrt(float(max(1, raw_k0.shape[1])))
 
-    if "compile_res_u" in data and "compile_res_vh" in data:
-        u = np.ascontiguousarray(data["compile_res_u"], dtype=np.float64)
-        vh = np.ascontiguousarray(data["compile_res_vh"], dtype=np.float64)
-        compile_residuals = np.ascontiguousarray(u @ vh, dtype=np.float64)
-    else:
-        compile_residuals = np.ascontiguousarray(data["compile_residuals"], dtype=np.float64)
+        if "compile_res_u" in data and "compile_res_vh" in data:
+            u = np_mod.ascontiguousarray(data["compile_res_u"], dtype=np_mod.float64)
+            vh = np_mod.ascontiguousarray(data["compile_res_vh"], dtype=np_mod.float64)
+            compile_residuals = np_mod.ascontiguousarray(u @ vh, dtype=np_mod.float64)
+        else:
+            compile_residuals = np_mod.ascontiguousarray(data["compile_residuals"], dtype=np_mod.float64)
 
-    return {
-        "k0_noise_scaled": k0_noise_scaled,
-        "k0_anchors": np.ascontiguousarray(data["k0_anchors"], dtype=np.float64),
-        "compile_keys": np.ascontiguousarray(data["compile_keys"], dtype=np.float64),
-        "compile_residuals": compile_residuals,
-        "safety_keys": np.ascontiguousarray(data["safety_keys"], dtype=np.float64),
-        "safety_sabotage_residuals": np.ascontiguousarray(data["safety_sabotage_residuals"], dtype=np.float64),
-    }
+        return {
+            "k0_noise_scaled": k0_noise_scaled,
+            "k0_anchors": np_mod.ascontiguousarray(data["k0_anchors"], dtype=np_mod.float64),
+            "compile_keys": np_mod.ascontiguousarray(data["compile_keys"], dtype=np_mod.float64),
+            "compile_residuals": compile_residuals,
+            "safety_keys": np_mod.ascontiguousarray(data["safety_keys"], dtype=np_mod.float64),
+            "safety_sabotage_residuals": np_mod.ascontiguousarray(
+                data["safety_sabotage_residuals"], dtype=np_mod.float64
+            ),
+        }
 
 
 def compile_soko_p2b_from_npz(
@@ -514,6 +534,7 @@ def compile_soko_p2b_from_npz(
     emit_siblings: bool = True,
 ) -> dict[str, Any]:
     """Deterministic CPU float64 compilation of `mde:soko-eval` `P2-B` (`9/9` files) + `P2-A` + `sabotage`."""
+    _require_numpy()
     root = (repo_root or soko_repo_root()).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -879,6 +900,7 @@ def verify_zero_byte_rederivation(
     repo_root: Path | None = None,
 ) -> dict[str, Any]:
     """Verify independent CPU float64 `9/9`-file `0`-byte re-derivation."""
+    _require_numpy()
     root = (repo_root or soko_repo_root()).resolve()
     binding = json.loads((expected_dir / "soko-eval.p2b.binding.json").read_text(encoding="utf-8"))
     rec = binding["derivation_recipe"]
