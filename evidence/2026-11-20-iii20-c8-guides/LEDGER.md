@@ -13,7 +13,7 @@ exit code 3):
 ```
 S84 sha256=eecbea96b09117b108c35cacaa5c3dd39530343d50d7a8b0e48c35ac87a1bca6
 S87 sha256=536fabbaba35e466d91cfad83013783bcc1fe33610cedb34c699bb7963f93bf0
-engine=/Users/kethuda/.hermes/profiles/proteus/cache/delegation/mcproof-20261119/soko-mozi-01-clone/cpp/build/soko_engine
+engine=<repo>/cpp/build/soko_engine
 [G1] seed_desc=S87 prior record (positive control) seed_len=87 seed_sha256=536fabbaba35e466d91cfad83013783bcc1fe33610cedb34c699bb7963f93bf0
 [G1] best_len=87 improved=False states_seen=26391969 stages=[] wall=53.4s path=optimize_route_verified
 [G1] gate: match=True win=True prem=False len=87 valid_sub84=False
@@ -57,7 +57,7 @@ exit code 3):
 ```
 S84 sha256=eecbea96b09117b108c35cacaa5c3dd39530343d50d7a8b0e48c35ac87a1bca6
 S87 sha256=536fabbaba35e466d91cfad83013783bcc1fe33610cedb34c699bb7963f93bf0
-engine=/Users/kethuda/.hermes/profiles/proteus/cache/delegation/mcproof-20261119/soko-mozi-01-clone/cpp/build/soko_engine
+engine=<repo>/cpp/build/soko_engine
 [G1] seed_desc=S87 prior record (positive control) seed_len=87 seed_sha256=536fabbaba35e466d91cfad83013783bcc1fe33610cedb34c699bb7963f93bf0
 [G1] best_len=87 improved=False states_seen=12434306 stages=[] wall=24.1s path=optimize_route_verified
 [G1] gate: match=True win=True prem=False len=87 valid_sub84=False

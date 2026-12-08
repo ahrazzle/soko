@@ -201,7 +201,13 @@ def main(which):
     print(f"S84 sha256={sha256(S84)}")
     print(f"S87 sha256={sha256(S87)}")
     exe = ensure_cpp_engine()
-    print(f"engine={exe}")
+    exe_display = None
+    if exe is not None:
+        try:
+            exe_display = f"<repo>/{Path(exe).resolve().relative_to(REPO_ROOT.resolve())}"
+        except ValueError:
+            exe_display = "<repo>/cpp/build/soko_engine"
+    print(f"engine={exe_display}")
     if exe is None:
         print("FATAL: no C++ compiler; engine unavailable")
         return 4
